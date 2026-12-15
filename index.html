@@ -8,6 +8,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="build" content="2026-12-15d">
 <meta name="theme-color" content="#ffcf56" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1d1610" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -659,6 +660,17 @@ function start(data){
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
+
+/* self-update: phones may keep a cached copy; fetch the page fresh and reload once if a newer build is out */
+(function(){
+  if(!/github\.io$/.test(location.hostname))return;
+  const mine=(document.querySelector('meta[name=build]')||{}).content;
+  const check=()=>fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{
+    const m=t.match(/name="build" content="([^"]+)"/);
+    if(m&&m[1]!==mine&&sessionStorage.getItem('hc-reloaded')!==m[1]){sessionStorage.setItem('hc-reloaded',m[1]);save();location.reload()}
+  }).catch(()=>{});
+  check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+})();
 </script>
 </body>
 </html>
