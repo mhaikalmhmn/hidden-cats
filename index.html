@@ -182,7 +182,7 @@ details li{margin:4px 0;font-size:15px}
 <ul>
 <li>Find all 8 cats. Every row, every column and every colour area holds exactly one cat.</li>
 <li>Cats never touch, not even corner to corner.</li>
-<li>Tap a cell once to cross it out. Tap a crossed cell to guess a cat there. Press and hold a cross to clear it.</li>
+<li>Tap a cell to cross it out. Tap a cross again to clear it. Double tap a cell to place a cat there.</li>
 <li>A right guess locks the cat in place. A wrong guess costs a heart and marks the cell with a red cross. Lose all 3 hearts and the round is over.</li>
 <li>Drag from an empty cell to cross out many cells. Drag from a crossed cell to clear crosses.</li>
 <li>Every puzzle has one answer you can reach by logic alone. Levels climb from Easy to Expert as you win.</li>
@@ -587,26 +587,31 @@ function guess(i){
 function wiggle(i){anim($('c'+i).querySelector('svg'),[{transform:'rotate(0)'},{transform:'rotate(-12deg)'},{transform:'rotate(10deg)'},{transform:'rotate(0)'}],{duration:300});sfx('lock')}
 function commit(before){if(before.some((m,i)=>m!==st.marks[i])){hist.push(before);if(hist.length>200)hist.shift();startClock()}flash=null;render();save()}
 
-/* input: tap empty = cross, tap cross = guess cat, hold cross = clear; drag crosses or clears */
-let drag=null,holdT=0;
+/* input: tap = cross, tap a cross = clear it, double tap = guess a cat; drag crosses or clears */
+let drag=null,lastTap=null;const DBL=380;
 function cellAt(e){const r=board.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   if(x<0||y<0||x>=r.width||y>=r.height)return -1;return Math.floor(y/r.height*N)*N+Math.floor(x/r.width*N)}
 function paint(i){if(drag.mode==='mark'&&st.marks[i]===0){st.marks[i]=1;sfx('x')}else if(drag.mode==='clear'&&st.marks[i]===1){st.marks[i]=0;sfx('clr')}}
 board.addEventListener('pointerdown',e=>{if(busy||st.won||st.lost||!e.isPrimary)return;const i=cellAt(e);if(i<0)return;
   e.preventDefault();try{board.setPointerCapture(e.pointerId)}catch(_){}
   ripple($('c'+i));
-  drag={start:i,last:i,moved:false,held:false,mode:st.marks[i]===1?'clear':'mark',before:st.marks.slice()};
-  clearTimeout(holdT);
-  if(st.marks[i]===1)holdT=setTimeout(()=>{if(drag&&!drag.moved&&drag.start===i){drag.held=true;st.marks[i]=0;sfx('clr');vib(10);commit(drag.before)}},450)});
+  drag={start:i,last:i,moved:false,mode:st.marks[i]===1?'clear':'mark',before:st.marks.slice()}});
 board.addEventListener('pointermove',e=>{if(!drag)return;const i=cellAt(e);if(i<0||i===drag.last)return;
-  clearTimeout(holdT);if(drag.held)return;
+  lastTap=null;
   if(!drag.moved){drag.moved=true;paint(drag.start)}paint(i);drag.last=i;flash=null;render()});
-const end=e=>{clearTimeout(holdT);if(!drag)return;const d=drag;drag=null;if(d.held)return;
-  if(!d.moved&&e.type==='pointerup'){const i=d.start,m=st.marks[i];
-    if(m===0){st.marks[i]=1;sfx('x')}
-    else if(m===1){commit(d.before);return guess(i)}
-    else return wiggle(i)}
-  commit(d.before)};
+const end=e=>{if(!drag)return;const d=drag;drag=null;
+  if(!d.moved&&e.type==='pointerup'){const i=d.start,m=st.marks[i],now=performance.now();
+    if(m>=2){lastTap=null;return wiggle(i)}
+    if(lastTap&&lastTap.i===i&&now-lastTap.t<DBL){
+      /* second tap: undo what the first tap did, then guess a cat */
+      const b=lastTap.before;lastTap=null;
+      if(hist.length&&hist[hist.length-1]===b)hist.pop();
+      st.marks[i]=b[i];render();return guess(i)}
+    const auto=st.auto&&m===0&&attackedByCat().has(i);
+    if(m===0&&!auto){st.marks[i]=1;sfx('x')}
+    else if(m===1){st.marks[i]=0;sfx('clr')}
+    commit(d.before);lastTap={i,t:now,before:d.before};return}
+  lastTap=null;commit(d.before)};
 board.addEventListener('pointerup',end);board.addEventListener('pointercancel',end);
 board.addEventListener('contextmenu',e=>e.preventDefault());
 
@@ -622,7 +627,7 @@ $('hint').addEventListener('click',()=>{
   const sol=new Set(st.pz.sol),m=st.marks;
   clearTimeout(flashT);
   const wrongX=m.findIndex((v,i)=>v===1&&sol.has(i));
-  if(wrongX>=0){flash={cells:new Set([wrongX]),unit:new Set()};render();sfx('hint');return say('A cat is hiding under this cross. Hold it to clear it.',true)}
+  if(wrongX>=0){flash={cells:new Set([wrongX]),unit:new Set()};render();sfx('hint');return say('A cat is hiding under this cross. Tap it to clear it.',true)}
   const S={cat:m.map(v=>v===2),cand:m.map(v=>v===0)};
   let s=nextStep(G,S);
   if(s&&s.tier===0&&st.auto){applyStep(G,S,s);s=nextStep(G,S)}
