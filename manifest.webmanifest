@@ -1,0 +1,15 @@
+{
+  "name": "Hidden cats",
+  "short_name": "Hidden cats",
+  "description": "Find the 8 hidden cats: one per row, column and colour area, and no two cats touch.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffcf56",
+  "theme_color": "#ffcf56",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
