@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="2026-12-15d">
+<meta name="build" content="2026-12-15e">
 <meta name="theme-color" content="#ffcf56" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1d1610" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -183,7 +183,7 @@ details li{margin:4px 0;font-size:15px}
 <ul>
 <li>Find all 8 cats. Every row, every column and every colour area holds exactly one cat.</li>
 <li>Cats never touch, not even corner to corner.</li>
-<li>Tap a cell to cross it out. Tap a cross again to clear it. Double tap a cell to place a cat there.</li>
+<li>Tap a cell to cross it out. Tap a cross again to clear it, auto-crosses too. Double tap a cell to place a cat there.</li>
 <li>A right guess locks the cat in place. A wrong guess costs a heart and marks the cell with a red cross. Lose all 3 hearts and the round is over.</li>
 <li>Drag from an empty cell to cross out many cells. Drag from a crossed cell to clear crosses.</li>
 <li>Every puzzle has one answer you can reach by logic alone. Levels climb from Easy to Expert as you win.</li>
@@ -517,7 +517,7 @@ function attackedByCat(){const a=new Set();st.marks.forEach((m,i)=>{if(m===2)for
 function analyse(){
   let cats=0;st.marks.forEach(m=>{if(m===2)cats++});
   const auto=st.auto?attackedByCat():new Set(),dead=new Set();
-  for(const u of G.units){if(u.some(j=>st.marks[j]===2))continue;if(u.every(j=>st.marks[j]===1||st.marks[j]===3||auto.has(j)))u.forEach(j=>dead.add(j))}
+  for(const u of G.units){if(u.some(j=>st.marks[j]===2))continue;if(u.every(j=>st.marks[j]===1||st.marks[j]===3||(st.marks[j]===0&&auto.has(j))))u.forEach(j=>dead.add(j))}
   return {dead,auto,cats};
 }
 function render(){
@@ -592,33 +592,39 @@ function commit(before){if(before.some((m,i)=>m!==st.marks[i])){hist.push(before
 let drag=null,lastTap=null;const DBL=380;
 function cellAt(e){const r=board.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
   if(x<0||y<0||x>=r.width||y>=r.height)return -1;return Math.floor(y/r.height*N)*N+Math.floor(x/r.width*N)}
-function paint(i){if(drag.mode==='mark'&&st.marks[i]===0){st.marks[i]=1;sfx('x')}else if(drag.mode==='clear'&&st.marks[i]===1){st.marks[i]=0;sfx('clr')}}
+/* marks: 0 empty, 1 cross, 2 cat, 3 wrong guess, 4 auto-cross removed by the player */
+const autoNow=()=>st.auto?attackedByCat():new Set();
+const looksCrossed=(i,a)=>st.marks[i]===1||(st.marks[i]===0&&a.has(i));
+function paint(i){const m=st.marks[i];
+  if(drag.mode==='mark'&&(m===0||m===4)&&!(m===0&&drag.auto.has(i))){st.marks[i]=1;sfx('x')}
+  else if(drag.mode==='clear'&&looksCrossed(i,drag.auto)){st.marks[i]=drag.auto.has(i)?4:0;sfx('clr')}}
 board.addEventListener('pointerdown',e=>{if(busy||st.won||st.lost||!e.isPrimary)return;const i=cellAt(e);if(i<0)return;
   e.preventDefault();try{board.setPointerCapture(e.pointerId)}catch(_){}
   ripple($('c'+i));
-  drag={start:i,last:i,moved:false,mode:st.marks[i]===1?'clear':'mark',before:st.marks.slice()}});
+  {const a=autoNow();drag={start:i,last:i,moved:false,auto:a,mode:looksCrossed(i,a)?'clear':'mark',before:st.marks.slice()}}});
 board.addEventListener('pointermove',e=>{if(!drag)return;const i=cellAt(e);if(i<0||i===drag.last)return;
   lastTap=null;
   if(!drag.moved){drag.moved=true;paint(drag.start)}paint(i);drag.last=i;flash=null;render()});
 const end=e=>{if(!drag)return;const d=drag;drag=null;
   if(!d.moved&&e.type==='pointerup'){const i=d.start,m=st.marks[i],now=performance.now();
-    if(m>=2){lastTap=null;return wiggle(i)}
+    if(m===2||m===3){lastTap=null;return wiggle(i)}
     if(lastTap&&lastTap.i===i&&now-lastTap.t<DBL){
       /* second tap: undo what the first tap did, then guess a cat */
       const b=lastTap.before;lastTap=null;
       if(hist.length&&hist[hist.length-1]===b)hist.pop();
       st.marks[i]=b[i];render();return guess(i)}
-    const auto=st.auto&&m===0&&attackedByCat().has(i);
-    if(m===0&&!auto){st.marks[i]=1;sfx('x')}
-    else if(m===1){st.marks[i]=0;sfx('clr')}
+    const a=autoNow();
+    if(looksCrossed(i,a)){st.marks[i]=a.has(i)?4:0;sfx('clr')}
+    else{st.marks[i]=1;sfx('x')}
     commit(d.before);lastTap={i,t:now,before:d.before};return}
   lastTap=null;commit(d.before)};
 board.addEventListener('pointerup',end);board.addEventListener('pointercancel',end);
 board.addEventListener('contextmenu',e=>e.preventDefault());
 
-const keep=(prev)=>prev.map((v,i)=>st.marks[i]>=2?st.marks[i]:(v>=2?0:v));
+const locked=v=>v===2||v===3;
+const keep=(prev)=>prev.map((v,i)=>locked(st.marks[i])?st.marks[i]:(locked(v)?0:v));
 $('undo').addEventListener('click',()=>{if(!hist.length||st.won||st.lost)return;st.marks=keep(hist.pop());flash=null;say('Undone.');render();save()});
-$('clear').addEventListener('click',()=>{if(st.won||st.lost||!st.marks.some(m=>m===1))return;const b=st.marks.slice();st.marks=st.marks.map(m=>m>=2?m:0);commit(b);say('Crosses cleared. Found cats stay. Undo brings the crosses back.')});
+$('clear').addEventListener('click',()=>{if(st.won||st.lost||!st.marks.some(m=>m===1||m===4))return;const b=st.marks.slice();st.marks=st.marks.map(m=>locked(m)?m:0);commit(b);say('Crosses cleared. Found cats stay. Undo brings the crosses back.')});
 $('new').addEventListener('click',()=>{if(!busy)newPuzzle(st.level)});
 $('tiers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;newPuzzle(START[+b.dataset.t])});
 $('auto').addEventListener('change',e=>{st.auto=e.target.checked;sfx('btn');render();save()});
@@ -629,14 +635,14 @@ $('hint').addEventListener('click',()=>{
   clearTimeout(flashT);
   const wrongX=m.findIndex((v,i)=>v===1&&sol.has(i));
   if(wrongX>=0){flash={cells:new Set([wrongX]),unit:new Set()};render();sfx('hint');return say('A cat is hiding under this cross. Tap it to clear it.',true)}
-  const S={cat:m.map(v=>v===2),cand:m.map(v=>v===0)};
+  const S={cat:m.map(v=>v===2),cand:m.map(v=>v===0||v===4)};
   let s=nextStep(G,S);
   if(s&&s.tier===0&&st.auto){applyStep(G,S,s);s=nextStep(G,S)}
   if(!s||s.contra!=null)s={place:st.pz.sol.find(j=>m[j]!==2),units:[],why:'Here is one cat to get you going.'};
   sfx('hint');
   const unit=new Set(s.units.flatMap(u=>G.units[u]));
   if(s.place!=null){placeCat(s.place);if(st.won)return;flash={cells:new Set([s.place]),unit}}
-  else{const before=m.slice(),a=st.auto?attackedByCat():new Set();s.elim.forEach(j=>{if(!a.has(j))m[j]=1});commit(before);flash={cells:new Set(s.elim),unit}}
+  else{const before=m.slice(),a=st.auto?attackedByCat():new Set();s.elim.forEach(j=>{m[j]=a.has(j)?0:1});commit(before);flash={cells:new Set(s.elim),unit}}
   render();say(s.why);
   flashT=setTimeout(()=>{flash=null;render()},2400);
 });
@@ -666,7 +672,7 @@ window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.ho
   if(!/github\.io$/.test(location.hostname))return;
   const mine=(document.querySelector('meta[name=build]')||{}).content;
   const check=()=>fetch(location.pathname,{cache:'reload'}).then(r=>r.text()).then(t=>{
-    const m=t.match(/name="build" content="([^"]+)"/);
+    const m=t.match(/name="build" content="2026-12-15e"]+)"/);
     if(m&&m[1]!==mine&&sessionStorage.getItem('hc-reloaded')!==m[1]){sessionStorage.setItem('hc-reloaded',m[1]);save();location.reload()}
   }).catch(()=>{});
   check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
