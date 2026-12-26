@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Hidden cats</title>
+<title>Kucing Sorok</title>
 <meta name="claude:search" content="A mobile-friendly logic puzzle where you find 8 cats hidden in an 8x8 grid of coloured areas. Each row, column and colour area holds exactly one cat, and no two cats touch, even diagonally. Tap to cross out or place a cat, drag to cross out many cells, and you have three lives for wrong guesses. Levels climb from easy to expert, with playful animations and a soft optional soundtrack. A cat-themed mix of sudoku, minesweeper and queens-style region puzzles.">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="build" content="2026-12-22a">
+<meta name="build" content="2026-12-26a">
 <meta name="theme-color" content="#ffcf56" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1d1610" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Hidden cats">
+<meta name="apple-mobile-web-app-title" content="Kucing Sorok">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
@@ -163,6 +163,7 @@ button:disabled{opacity:.45}
 #fx .ghost{position:absolute;display:grid;place-items:center;border-radius:12px;background:rgba(215,38,61,.55)}
 #fx .ghost svg{width:82%;height:82%}
 @media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+@media (max-width:365px){h1{font-size:20px}.acts{gap:6px}#new svg{display:none}}
 </style>
 </head>
 <body>
@@ -175,7 +176,7 @@ button:disabled{opacity:.45}
 <div id="fx"></div>
 <main>
 <header>
-<h1>Hidden cats</h1>
+<h1>Kucing Sorok</h1>
 <div class="acts">
 <button class="pill" id="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New</button>
 <button class="pill ic" id="snd" aria-pressed="false" aria-label="Sound"></button>

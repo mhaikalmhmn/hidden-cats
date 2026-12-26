@@ -1,6 +1,6 @@
 {
-  "name": "Hidden cats",
-  "short_name": "Hidden cats",
+  "name": "Kucing Sorok",
+  "short_name": "Kucing Sorok",
   "description": "Find the 8 hidden cats: one per row, column and colour area, and no two cats touch.",
   "start_url": "./",
   "scope": "./",
